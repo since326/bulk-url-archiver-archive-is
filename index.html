@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch URL Archiver</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 700px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 32px;
+            font-size: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background: #5a6fd8;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .pause-btn {
+            background: #f39c12;
+        }
+
+        .pause-btn:hover {
+            background: #e67e22;
+        }
+
+        .resume-btn {
+            background: #27ae60;
+        }
+
+        .resume-btn:hover {
+            background: #229954;
+        }
+
+        .stop-btn {
+            background: #e74c3c;
+        }
+
+        .stop-btn:hover {
+            background: #c0392b;
+        }
+
+        .delay-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .delay-input input {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #e1e5e9;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .url-count {
+            color: #666;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            border-left: 4px solid #667eea;
+        }
+
+        .instructions h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .instructions ul {
+            color: #666;
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 4px;
+        }
+
+        .url-status-container {
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .url-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 16px;
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 14px;
+        }
+
+        .url-item:last-child {
+            border-bottom: none;
+        }
+
+        .url-text {
+            flex: 1;
+            margin-right: 10px;
+            word-break: break-all;
+        }
+
+        .url-status {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status-pending {
+            background: #e9ecef;
+            color: #495057;
+        }
+
+        .status-processing {
+            background: #cce5ff;
+            color: #0066cc;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-failed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-paused {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .keyboard-shortcuts {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .keyboard-shortcuts h4 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .keyboard-shortcuts p {
+            color: #666;
+            font-size: 13px;
+            margin: 4px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗄️ Batch URL Archiver</h1>
+        <p class="subtitle">Archive multiple URLs to archive.is with pause/resume functionality</p>
+        
+        <div class="instructions">
+            <h3>How to use:</h3>
+            <ul>
+                <li><strong>Make sure popups are allowed for this file - check your browser's popup settings if URLs fail to open</strong></li>
+                <li>Paste your URLs below (one per line)</li>
+                <li>Set a delay between tabs to avoid overwhelming your browser</li>
+                <li>Click "Archive URLs" to start the process</li>
+                <li>Use "Pause" if archive.is starts blocking requests, then "Resume" later</li>
+                <li>Failed URLs will be marked in red and can be retried</li>
+            </ul>
+        </div>
+
+        <form id="archiveForm">
+            <label for="urlInput">URLs to Archive:</label>
+            <textarea 
+                id="urlInput" 
+                placeholder="https://example.com
+https://another-site.com
+https://third-site.org
+
+Paste your URLs here, one per line..."
+                required
+            ></textarea>
+            <div class="url-count" id="urlCount">0 URLs detected</div>
+            
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            
+            <div class="controls">
+                <button type="submit" id="archiveBtn">Archive URLs</button>
+                <button type="button" id="pauseBtn" class="pause-btn" style="display: none;">Pause</button>
+                <button type="button" id="resumeBtn" class="resume-btn" style="display: none;">Resume</button>
+                <button type="button" id="stopBtn" class="stop-btn" style="display: none;">Stop</button>
+                <button type="button" id="retryFailedBtn" style="display: none;">Retry Failed</button>
+                <div class="delay-input">
+                    <label for="delay">Delay:</label>
+                    <input type="number" id="delay" value="2000" min="1000" max="10000" step="500">
+                    <span>ms</span>
+                </div>
+            </div>
+        </form>
+
+        <div class="status" id="status"></div>
+
+        <div class="url-status-container" id="urlStatusContainer">
+        </div>
+
+        <div class="keyboard-shortcuts" id="keyboardShortcuts">
+            <h4>💡 Archive.is Blocked? Use these keyboard shortcuts to check tabs:</h4>
+            <p><strong>Ctrl + Tab</strong> or <strong>Ctrl + Shift + Tab</strong> - Navigate between open tabs</p>
+            <p><strong>Tip:</strong> If you see captcha or blocking messages, pause the archiver and try again later</p>
+        </div>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const urlCount = document.getElementById('urlCount');
+        const archiveForm = document.getElementById('archiveForm');
+        const archiveBtn = document.getElementById('archiveBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const retryFailedBtn = document.getElementById('retryFailedBtn');
+        const delayInput = document.getElementById('delay');
+        const status = document.getElementById('status');
+        const urlStatusContainer = document.getElementById('urlStatusContainer');
+        const keyboardShortcuts = document.getElementById('keyboardShortcuts');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+
+        // URL validation regex
+        const urlRegex = /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+
+        // State management
+        let isRunning = false;
+        let isPaused = false;
+        let currentIndex = 0;
+        let urlsToProcess = [];
+        let urlStatuses = new Map();
+        let shouldStop = false;
+
+        // Update URL count as user types
+        urlInput.addEventListener('input', updateUrlCount);
+
+        function updateUrlCount() {
+            const text = urlInput.value.trim();
+            if (!text) {
+                urlCount.textContent = '0 URLs detected';
+                return;
+            }
+
+            const lines = text.split('\n').filter(line => line.trim());
+            const validUrls = lines.filter(line => urlRegex.test(line.trim()));
+            
+            urlCount.textContent = `${validUrls.length} valid URLs detected (${lines.length} total lines)`;
+        }
+
+        function showStatus(message, type = 'info') {
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => {
+                    if (status.textContent === message) {
+                        status.style.display = 'none';
+                    }
+                }, 5000);
+            }
+        }
+
+        function extractUrls(text) {
+            const lines = text.split('\n')
+                .map(line => line.trim())
+                .filter(line => line && urlRegex.test(line));
+            
+            return [...new Set(lines)]; // Remove duplicates
+        }
+
+        function createArchiveUrl(url) {
+            return `https://archive.is/?run=1&url=${encodeURIComponent(url)}`;
+        }
+
+        function updateProgress() {
+            if (urlsToProcess.length === 0) return;
+            
+            const processed = currentIndex;
+            const total = urlsToProcess.length;
+            const percentage = (processed / total) * 100;
+            
+            progressFill.style.width = `${percentage}%`;
+            progressBar.style.display = 'block';
+        }
+
+        function createUrlStatusDisplay() {
+            urlStatusContainer.innerHTML = '';
+            urlStatusContainer.style.display = 'block';
+            
+            urlsToProcess.forEach((url, index) => {
+                const urlItem = document.createElement('div');
+                urlItem.className = 'url-item';
+                urlItem.id = `url-item-${index}`;
+                
+                const urlText = document.createElement('div');
+                urlText.className = 'url-text';
+                urlText.textContent = url;
+                
+                const statusSpan = document.createElement('span');
+                statusSpan.className = 'url-status status-pending';
+                statusSpan.textContent = 'Pending';
+                statusSpan.id = `status-${index}`;
+                
+                urlItem.appendChild(urlText);
+                urlItem.appendChild(statusSpan);
+                urlStatusContainer.appendChild(urlItem);
+                
+                urlStatuses.set(index, 'pending');
+            });
+        }
+
+        function updateUrlStatus(index, status, statusText) {
+            const statusElement = document.getElementById(`status-${index}`);
+            if (statusElement) {
+                statusElement.className = `url-status status-${status}`;
+                statusElement.textContent = statusText;
+                urlStatuses.set(index, status);
+            }
+        }
+
+        function resetControls() {
+            isRunning = false;
+            isPaused = false;
+            shouldStop = false;
+            currentIndex = 0;
+            
+            archiveBtn.style.display = 'inline-block';
+            archiveBtn.disabled = false;
+            archiveBtn.textContent = 'Archive URLs';
+            
+            pauseBtn.style.display = 'none';
+            resumeBtn.style.display = 'none';
+            stopBtn.style.display = 'none';
+            
+            keyboardShortcuts.style.display = 'none';
+            
+            // Show retry button if there are failed URLs
+            const hasFailedUrls = Array.from(urlStatuses.values()).includes('failed');
+            retryFailedBtn.style.display = hasFailedUrls ? 'inline-block' : 'none';
+        }
+
+        function setRunningState() {
+            isRunning = true;
+            isPaused = false;
+            
+            archiveBtn.style.display = 'none';
+            pauseBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'inline-block';
+            retryFailedBtn.style.display = 'none';
+            
+            keyboardShortcuts.style.display = 'none';
+            
+        }
+
+        function setPausedState() {
+            isPaused = true;
+            
+            pauseBtn.style.display = 'none';
+            resumeBtn.style.display = 'inline-block';
+            
+            showStatus(`Paused at URL ${currentIndex + 1} of ${urlsToProcess.length}. You can resume when ready.`, 'warning');
+        }
+
+        async function processUrl(url, index) {
+            if (shouldStop || isPaused) return false;
+            
+            updateUrlStatus(index, 'processing', 'Processing...');
+            
+            const archiveUrl = createArchiveUrl(url);
+            
+            try {
+                const newTab = window.open(archiveUrl, '_blank');
+                
+                await new Promise(resolve => setTimeout(resolve, 100));
+                
+                if (!newTab || newTab.closed) {
+                    throw new Error('Popup blocked by browser');
+                }
+                
+                updateUrlStatus(index, 'success', 'Opened');
+                return true;
+                
+            } catch (error) {
+                console.error('Failed to open', url, ':', error.message);
+                updateUrlStatus(index, 'failed', 'Failed');
+                return false;
+            }
+        }
+
+        async function archiveUrls(startIndex = 0) {
+            if (startIndex === 0) {
+                createUrlStatusDisplay();
+                currentIndex = 0;
+            } else {
+                currentIndex = startIndex;
+            }
+            
+            setRunningState();
+            
+            let successCount = 0;
+            let failCount = 0;
+            
+            for (let i = currentIndex; i < urlsToProcess.length; i++) {
+                if (shouldStop) break;
+                
+                while (isPaused && !shouldStop) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                
+                if (shouldStop) break;
+                
+                currentIndex = i;
+                const url = urlsToProcess[i];
+                
+                showStatus(`Processing ${i + 1}/${urlsToProcess.length}: ${url.substring(0, 50)}...`, 'info');
+                updateProgress();
+                
+                const success = await processUrl(url, i);
+                
+                if (success) {
+                    successCount++;
+                } else {
+                    failCount++;
+                }
+                
+                if (i < urlsToProcess.length - 1 && !shouldStop && !isPaused) {
+                    const delay = parseInt(delayInput.value) || 2000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+            
+            if (!shouldStop && !isPaused) {
+                progressFill.style.width = '100%';
+                const message = `Completed! ${successCount} URLs opened successfully${failCount > 0 ? `, ${failCount} failed` : ''}`;
+                showStatus(message, successCount > 0 ? 'success' : 'error');
+                resetControls();
+            }
+        }
+
+        // Event listeners
+        pauseBtn.addEventListener('click', () => {
+            setPausedState();
+        });
+
+        resumeBtn.addEventListener('click', () => {
+            setRunningState();
+            archiveUrls(currentIndex);
+        });
+
+        stopBtn.addEventListener('click', () => {
+            shouldStop = true;
+            showStatus('Stopping...', 'warning');
+            setTimeout(() => {
+                resetControls();
+                showStatus('Stopped by user', 'info');
+            }, 500);
+        });
+
+        retryFailedBtn.addEventListener('click', () => {
+            // Reset failed URLs to pending and restart only those
+            const failedIndexes = [];
+            urlStatuses.forEach((status, index) => {
+                if (status === 'failed') {
+                    failedIndexes.push(index);
+                    updateUrlStatus(index, 'pending', 'Pending');
+                }
+            });
+            
+            if (failedIndexes.length > 0) {
+                // Create a new array with only failed URLs for processing
+                const failedUrls = failedIndexes.map(index => urlsToProcess[index]);
+                const originalUrls = [...urlsToProcess];
+                const originalStatuses = new Map(urlStatuses);
+                
+                urlsToProcess = failedUrls;
+                archiveUrls(0).then(() => {
+                    // Restore original arrays but keep updated statuses
+                    urlsToProcess = originalUrls;
+                });
+            }
+        });
+
+        archiveForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (isRunning) return;
+            
+            const text = urlInput.value.trim();
+            if (!text) {
+                showStatus('Please enter some URLs to archive.', 'error');
+                return;
+            }
+            
+            const urls = extractUrls(text);
+            if (urls.length === 0) {
+                showStatus('No valid URLs found. Please check your input.', 'error');
+                return;
+            }
+            
+            if (urls.length > 50) {
+                const confirm = window.confirm(
+                    `You're about to process ${urls.length} URLs. This will open many tabs. Continue?`
+                );
+                if (!confirm) return;
+            }
+            
+            urlsToProcess = urls;
+            urlStatuses.clear();
+            shouldStop = false;
+            
+            await archiveUrls(0);
+        });
+
+        // Initialize
+        updateUrlCount();
+
+        // Keyboard shortcuts
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                archiveForm.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>
